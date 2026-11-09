@@ -24,6 +24,7 @@ import {
   bitcoinMounts,
   GetBlockchainInfo,
   GetChainstates,
+  peerPortInternal,
   rootDir,
   rpccookiefile,
   rpcPort,
@@ -115,7 +116,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const onlynetActive = onlynetList.length > 0
   const i2pExcluded = onlynetActive && !onlynetList.includes('i2p')
 
-  const bitcoinArgs: string[] = [`-onion=${torSocks}`]
+  // bitcoind sets IPV6_V6ONLY on an IPv6 bind, so the config file's IPv4 bind
+  // stays; this one goes on the command line because the ini writer quotes a
+  // value starting with `[`, which bitcoind does not unquote.
+  const bitcoinArgs: string[] = [
+    `-onion=${torSocks}`,
+    `-bind=[::]:${peerPortInternal}`,
+  ]
   if (!i2pExcluded) {
     bitcoinArgs.push(`-i2psam=${i2pSam}`, '-i2pacceptincoming=0')
   }

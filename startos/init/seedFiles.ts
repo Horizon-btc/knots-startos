@@ -31,5 +31,9 @@ export const seedFiles = sdk.setupOnInit(async (effects, kind) => {
     await bitcoinConfFile.merge(effects, {
       raw: { i2psam: undefined, i2pacceptincoming: undefined },
     })
+    // Re-publish an enabled ZMQ bundle so it moves to the IPv6 + IPv4 sockets.
+    const conf = await bitcoinConfFile.read().once()
+    if (conf?.zmqEnabled)
+      await bitcoinConfFile.merge(effects, { zmqEnabled: true })
   }
 })
