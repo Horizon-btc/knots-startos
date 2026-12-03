@@ -9,8 +9,21 @@ import { i18n } from '../i18n'
 const { Value } = sdk
 
 export const snapshotTempFile = `/tmp/snap/snapshot`
-const block_840_000 =
-  '0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5'
+// Snapshots this Knots release accepts (src/kernel/chainparams.cpp). The file's
+// SHA-256 is checked before loading so a bad download fails early, and
+// loadtxoutset is only called once the node has the header of the snapshot's
+// own base block: with fewer headers it rejects the file.
+const knownSnapshots: Record<
+  string,
+  { height: number; baseBlockHash: string }
+> = {
+  // utxo-976000.dat, published with bitcoinknots/bitcoin#444
+  bfd2460a55ae1d2e94b9957ccd512ae027855feed1dbef996cfed0abebe5d123: {
+    height: 976_000,
+    baseBlockHash:
+      '000000000000000098441aee029573795681eb1602c75271e809b136e9217373',
+  },
+}
 
 let assumeutxoSubc: SubContainer<typeof manifest> | null = null
 let assumeutxoPromise: Promise<void> | null = null
@@ -22,7 +35,7 @@ const assumeutxoInputSpec = sdk.InputSpec.of({
     description: i18n('URL of UTXO Snapshot to bootstrap bitcoin'),
     required: true,
     default: null, // @TODO default to a Start9-hosted snapshot once one exists
-    placeholder: 'https://example.com/utxo-840000.dat',
+    placeholder: 'https://example.com/utxo-976000.dat',
     inputmode: 'url',
     patterns: [
       {
@@ -122,12 +135,23 @@ export const assumeutxo = sdk.Action.withInput(
           { timeout: null },
         )
 
+        const sha256Res = await assumeutxoSubc.execFail(
+          ['sha256sum', snapshotTempFile],
+          { timeout: null },
+        )
+        const sha256 = String(sha256Res.stdout).trim().split(/\s+/)[0]
+        const snapshot = knownSnapshots[sha256]
+        if (!snapshot)
+          throw new Error(
+            `the downloaded file is not a known snapshot (sha256 ${sha256})`,
+          )
+
         const headersDeadline = Date.now() + 6 * 60 * 60 * 1000
         do {
           const getBlockHeaderRes = await assumeutxoSubc.exec([
             ...bitcoinCliArgs({ prune: !!conf.prune }),
             'getblockheader',
-            block_840_000,
+            snapshot.baseBlockHash,
           ])
           if (getBlockHeaderRes.exitCode !== 0) {
             if (Date.now() > headersDeadline)
