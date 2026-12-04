@@ -9,8 +9,33 @@ import { i18n } from '../i18n'
 const { Value } = sdk
 
 export const snapshotTempFile = `/tmp/snap/snapshot`
-const block_840_000 =
-  '0000000000000000000320283a032748cef8227873ff4872689bf23f1cda83a5'
+// A snapshot file starts with its metadata: magic bytes 'utxo' 0xff, a uint16
+// version, the 4-byte network magic and the 32-byte hash of the snapshot's
+// base block (src/node/utxo_snapshot.h). loadtxoutset rejects the file unless
+// the node already has that block's header, so the action reads the hash from
+// the file and waits for it. Which snapshots are acceptable is left to
+// bitcoind, which checks the hash against its own chainparams.
+const SNAPSHOT_MAGIC = Buffer.from([0x75, 0x74, 0x78, 0x6f, 0xff])
+const BASE_HASH_OFFSET = 5 + 2 + 4
+
+async function readSnapshotBaseBlockHash(path: string): Promise<string> {
+  const file = await fs.open(path, 'r')
+  try {
+    const header = Buffer.alloc(BASE_HASH_OFFSET + 32)
+    const { bytesRead } = await file.read(header, 0, header.length, 0)
+    if (
+      bytesRead < header.length ||
+      !header.subarray(0, SNAPSHOT_MAGIC.length).equals(SNAPSHOT_MAGIC)
+    )
+      throw new Error('the downloaded file is not a UTXO snapshot')
+    // uint256 is serialized little-endian; RPC shows it byte-reversed.
+    return Buffer.from(header.subarray(BASE_HASH_OFFSET))
+      .reverse()
+      .toString('hex')
+  } finally {
+    await file.close()
+  }
+}
 
 let assumeutxoSubc: SubContainer<typeof manifest> | null = null
 let assumeutxoPromise: Promise<void> | null = null
@@ -22,7 +47,7 @@ const assumeutxoInputSpec = sdk.InputSpec.of({
     description: i18n('URL of UTXO Snapshot to bootstrap bitcoin'),
     required: true,
     default: null, // @TODO default to a Start9-hosted snapshot once one exists
-    placeholder: 'https://example.com/utxo-840000.dat',
+    placeholder: 'https://example.com/utxo-976000.dat',
     inputmode: 'url',
     patterns: [
       {
@@ -122,23 +147,43 @@ export const assumeutxo = sdk.Action.withInput(
           { timeout: null },
         )
 
-        const headersDeadline = Date.now() + 6 * 60 * 60 * 1000
-        do {
-          const getBlockHeaderRes = await assumeutxoSubc.exec([
+        const baseBlockHash = await readSnapshotBaseBlockHash(
+          `${rootfs}${snapshotTempFile}`,
+        )
+        const cli = (...args: string[]) =>
+          assumeutxoSubc!.exec([
             ...bitcoinCliArgs({ prune: !!conf.prune }),
-            'getblockheader',
-            block_840_000,
+            ...args,
           ])
-          if (getBlockHeaderRes.exitCode !== 0) {
-            if (Date.now() > headersDeadline)
-              throw new Error(
-                `headers never reached the snapshot height: ${String(getBlockHeaderRes.stderr)}`,
-              )
-            await new Promise((resolve) => setTimeout(resolve, 10_000))
-            continue
-          }
-          break
-        } while (true)
+
+        // The header chain has caught up with the network when its best header
+        // is recent. If the base block's header is still unknown by then, it
+        // is not on this chain: waiting longer would not help.
+        const headersAtTip = async () => {
+          const tips = await cli('getchaintips')
+          if (tips.exitCode !== 0) return false
+          const best = (
+            JSON.parse(String(tips.stdout)) as {
+              height: number
+              hash: string
+            }[]
+          ).reduce((a, b) => (b.height > a.height ? b : a))
+          const header = await cli('getblockheader', best.hash)
+          if (header.exitCode !== 0) return false
+          const { time } = JSON.parse(String(header.stdout)) as { time: number }
+          return Date.now() / 1000 - time < 2 * 60 * 60
+        }
+
+        // Waits for the headers when the action is started on an empty node.
+        // If the base block never shows up, loadtxoutset is called anyway and
+        // fails with bitcoind's own error.
+        const headersDeadline = Date.now() + 6 * 60 * 60 * 1000
+        while (
+          (await cli('getblockheader', baseBlockHash)).exitCode !== 0 &&
+          Date.now() < headersDeadline &&
+          !(await headersAtTip())
+        )
+          await new Promise((resolve) => setTimeout(resolve, 10_000))
 
         await assumeutxoSubc.execFail(
           [
