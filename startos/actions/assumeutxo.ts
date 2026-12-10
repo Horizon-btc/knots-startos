@@ -206,10 +206,9 @@ export const assumeutxo = sdk.Action.withInput(
           ),
         })
       } finally {
-        // loadtxoutset consumes the snapshot, and a failed attempt re-downloads
-        // from scratch, so nothing here is worth the disk it occupies.
+        // loadtxoutset consumes the snapshot, and a failed attempt re-downloads from scratch.
         await fs
-          .rm(`${rootfs}/tmp/snap`, { recursive: true, force: true })
+          .rm(`${rootfs}${snapshotTempFile}`, { force: true })
           .catch(console.error)
         await assumeutxoSubc.destroy()
         assumeutxoSubc = null
