@@ -3,9 +3,9 @@ import { rm } from 'fs/promises'
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 
 export const current = VersionInfo.of({
-  version: '#knots:29.5.1:3',
+  version: '#knots:29.5.1:4',
   releaseNotes: {
-    en_US: `Better checks for assumeUTXO loads.`,
+    en_US: `Use blake2b proxy and bump to sdk 5.0.1`,
   },
   migrations: {
     up: async ({ effects }) => {},

@@ -2,11 +2,11 @@ import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
 import {
+  bitcoinMounts,
   defaultWalletName,
   getSelectedWallet,
   isPathSafeWalletName,
   resolveWalletDir,
-  rootDir,
   rpcArgs,
 } from '../utils'
 import { i18n } from '../i18n'
@@ -57,14 +57,7 @@ export const removewallet = sdk.Action.withoutInput(
     await sdk.SubContainer.withTemp(
       effects,
       { imageId: 'bitcoind' },
-      sdk.Mounts.of()
-        .mountVolume({
-          volumeId: 'main',
-          subpath: null,
-          mountpoint: rootDir,
-          readonly: false,
-        })
-        .mountAssets({ subpath: null, mountpoint }),
+      bitcoinMounts.mountAssets({ subpath: null, mountpoint }),
       'Remove wallet',
       async (subc) => {
         await subc.exec([

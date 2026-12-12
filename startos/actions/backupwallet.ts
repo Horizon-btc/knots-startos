@@ -1,6 +1,7 @@
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { sdk } from '../sdk'
 import {
+  bitcoinMounts,
   ensureWalletLoaded,
   getSelectedWallet,
   isPathSafeWalletName,
@@ -45,14 +46,7 @@ export const backupwallet = sdk.Action.withoutInput(
     await sdk.SubContainer.withTemp(
       effects,
       { imageId: 'bitcoind' },
-      sdk.Mounts.of()
-        .mountVolume({
-          volumeId: 'main',
-          subpath: null,
-          mountpoint: rootDir,
-          readonly: false,
-        })
-        .mountAssets({ subpath: null, mountpoint }),
+      bitcoinMounts.mountAssets({ subpath: null, mountpoint }),
       'Backup wallet',
       async (subc) => {
         await ensureWalletLoaded(subc, { prune: !!conf.prune, wallet })

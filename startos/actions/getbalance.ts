@@ -1,9 +1,9 @@
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { sdk } from '../sdk'
 import {
+  bitcoinMounts,
   ensureWalletLoaded,
   getSelectedWallet,
-  rootDir,
   rpcArgs,
   walletLabel,
 } from '../utils'
@@ -39,14 +39,7 @@ export const getbalance = sdk.Action.withoutInput(
     const res = await sdk.SubContainer.withTemp(
       effects,
       { imageId: 'bitcoind' },
-      sdk.Mounts.of()
-        .mountVolume({
-          volumeId: 'main',
-          subpath: null,
-          mountpoint: rootDir,
-          readonly: false,
-        })
-        .mountAssets({ subpath: null, mountpoint }),
+      bitcoinMounts.mountAssets({ subpath: null, mountpoint }),
       'getbalance',
       async (subc) => {
         await ensureWalletLoaded(subc, { prune: !!conf.prune, wallet })

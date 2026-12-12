@@ -26,7 +26,8 @@ export const manifest = setupManifest({
     },
     proxy: {
       source: {
-        dockerTag: 'ghcr.io/start9labs/btc-rpc-proxy:v0.8.0',
+        dockerTag:
+          'paulscode/btc-rpc-proxy:v0.8.5-blake2b.1@sha256:6f94e7f16a9e3a3d899828eaad50a319ef2958bdc60c778541caee6c1d6bb496',
       },
       arch: ['x86_64', 'aarch64', 'riscv64'],
       emulateMissing: false,
