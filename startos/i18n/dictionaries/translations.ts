@@ -14,6 +14,11 @@ export default {
     9: 'El proxy RPC de Bitcoin no está listo',
     10: 'Sincronización completa',
     11: 'La blockchain está completamente sincronizada.',
+    12: 'Validación en segundo plano',
+    13: 'La instantánea UTXO está completamente validada',
+    14: 'No se está usando ninguna instantánea UTXO',
+    15: 'Validando bloques históricos: ${percentage}% (en pausa hasta que el nodo llegue a la punta)',
+    16: 'Validando bloques históricos: ${percentage}%',
 
     // interfaces.ts
     100: 'RPC',
@@ -437,6 +442,11 @@ export default {
     9: 'Der Bitcoin RPC-Proxy ist nicht bereit',
     10: 'Synchronisierung abgeschlossen',
     11: 'Die Blockchain ist vollständig synchronisiert.',
+    12: 'Hintergrundvalidierung',
+    13: 'Der UTXO-Snapshot ist vollständig validiert',
+    14: 'Kein UTXO-Snapshot in Verwendung',
+    15: 'Validiere historische Blöcke: ${percentage}% (pausiert, bis der Knoten die Spitze erreicht)',
+    16: 'Validiere historische Blöcke: ${percentage}%',
 
     // interfaces.ts
     100: 'RPC',
@@ -860,6 +870,11 @@ export default {
     9: 'Proxy RPC Bitcoin nie jest gotowy',
     10: 'Synchronizacja zakończona',
     11: 'Łańcuch bloków jest w pełni zsynchronizowany.',
+    12: 'Walidacja w tle',
+    13: 'Migawka UTXO jest w pełni zwalidowana',
+    14: 'Nie używana jest żadna migawka UTXO',
+    15: 'Walidacja historycznych bloków: ${percentage}% (wstrzymana do czasu, aż węzeł osiągnie szczyt)',
+    16: 'Walidacja historycznych bloków: ${percentage}%',
 
     // interfaces.ts
     100: 'RPC',
@@ -1283,6 +1298,11 @@ export default {
     9: "Le proxy RPC Bitcoin n'est pas prêt",
     10: 'Synchronisation terminée',
     11: 'La blockchain est entièrement synchronisée.',
+    12: 'Validation en arrière-plan',
+    13: "L'instantané UTXO est entièrement validé",
+    14: "Aucun instantané UTXO n'est utilisé",
+    15: "Validation des blocs historiques : ${percentage} % (en pause jusqu'à ce que le nœud atteigne la pointe)",
+    16: 'Validation des blocs historiques : ${percentage} %',
 
     // interfaces.ts
     100: 'RPC',

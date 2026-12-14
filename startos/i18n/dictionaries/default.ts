@@ -13,6 +13,11 @@ const dict = {
   'The Bitcoin RPC Proxy is not ready': 9,
   'Sync Complete': 10,
   'The blockchain is fully synced.': 11,
+  'Background Validation': 12,
+  'The UTXO snapshot is fully validated': 13,
+  'No UTXO snapshot in use': 14,
+  'Validating historical blocks: ${percentage}% (paused until the node reaches the tip)': 15,
+  'Validating historical blocks: ${percentage}%': 16,
 
   // interfaces.ts
   RPC: 100,
