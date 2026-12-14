@@ -101,6 +101,15 @@ const dict = {
   'Snapshot download in progress. Upon successful download the snapshot will be loaded as the active chainstate and any blocks between the snapshot blockheight and tip will be downloaded and verified. Blocks from genesis to the snapshot blockheight will continue to be verfied in the background. Once the IBD catches up to the snapshot height the chain will have been fully validated': 1007,
   'Must be an http(s) URL ending in .dat': 1008,
   'Previous attempt to download Snapshot failed: ${error}': 1009,
+  'Snapshot source': 1010,
+  'A known snapshot downloaded over BitTorrent, or any URL or magnet link. bitcoind only loads a snapshot whose hash is compiled into it, whatever the source.': 1011,
+  'Known snapshot (BitTorrent)': 1012,
+  Snapshot: 1013,
+  'The more recent the snapshot, the fewer blocks are left to download and verify after loading it.': 1014,
+  'Block ${height}': 1015,
+  'URL or magnet link': 1016,
+  'An http(s) URL of a .dat snapshot or a .torrent, or a magnet link': 1017,
+  'Must be an http(s) URL ending in .dat or .torrent, or a magnet link': 1018,
 
   // actions/runtimeInfo.ts
   'Runtime Information': 1100,

@@ -102,6 +102,15 @@ export default {
     1007: 'Descarga de instantánea en progreso. Tras una descarga exitosa, la instantánea se cargará como el chainstate activo y se descargarán y verificarán los bloques entre la altura de bloque de la instantánea y la punta. Los bloques desde génesis hasta la altura de bloque de la instantánea continuarán verificándose en segundo plano. Una vez que el IBD alcance la altura de la instantánea, la cadena habrá sido completamente validada',
     1008: 'Debe ser una URL http(s) que termine en .dat',
     1009: 'El intento anterior de descargar la instantánea falló: ${error}',
+    1010: 'Origen de la instantánea',
+    1011: 'Una instantánea conocida descargada por BitTorrent, o cualquier URL o enlace magnet. bitcoind solo carga una instantánea cuyo hash lleva compilado, venga de donde venga.',
+    1012: 'Instantánea conocida (BitTorrent)',
+    1013: 'Instantánea',
+    1014: 'Cuanto más reciente es la instantánea, menos bloques quedan por descargar y verificar después de cargarla.',
+    1015: 'Bloque ${height}',
+    1016: 'URL o enlace magnet',
+    1017: 'Una URL http(s) de una instantánea .dat o de un .torrent, o un enlace magnet',
+    1018: 'Debe ser una URL http(s) que termine en .dat o .torrent, o un enlace magnet',
 
     // actions/runtimeInfo.ts
     1100: 'Información de tiempo de ejecución',
@@ -516,6 +525,15 @@ export default {
     1007: 'Snapshot-Download läuft. Nach erfolgreichem Download wird der Snapshot als aktiver Chainstate geladen und Blöcke zwischen der Snapshot-Blockhöhe und der Spitze werden heruntergeladen und verifiziert. Blöcke von Genesis bis zur Snapshot-Blockhöhe werden weiterhin im Hintergrund verifiziert. Sobald die IBD die Snapshot-Höhe erreicht, wurde die Kette vollständig validiert',
     1008: 'Muss eine http(s)-URL sein, die auf .dat endet',
     1009: 'Der vorherige Versuch, den Snapshot herunterzuladen, ist fehlgeschlagen: ${error}',
+    1010: 'Snapshot-Quelle',
+    1011: 'Ein bekannter Snapshot per BitTorrent oder eine beliebige URL bzw. ein Magnet-Link. bitcoind lädt nur einen Snapshot, dessen Hash einkompiliert ist, unabhängig von der Quelle.',
+    1012: 'Bekannter Snapshot (BitTorrent)',
+    1013: 'Snapshot',
+    1014: 'Je neuer der Snapshot, desto weniger Blöcke müssen nach dem Laden heruntergeladen und geprüft werden.',
+    1015: 'Block ${height}',
+    1016: 'URL oder Magnet-Link',
+    1017: 'Eine http(s)-URL eines .dat-Snapshots oder einer .torrent-Datei, oder ein Magnet-Link',
+    1018: 'Muss eine http(s)-URL sein, die auf .dat oder .torrent endet, oder ein Magnet-Link',
 
     // actions/runtimeInfo.ts
     1100: 'Laufzeitinformationen',
@@ -930,6 +948,15 @@ export default {
     1007: 'Pobieranie migawki w toku. Po pomyślnym pobraniu migawka zostanie załadowana jako aktywny chainstate, a bloki między wysokością bloku migawki a szczytem zostaną pobrane i zweryfikowane. Bloki od genezy do wysokości bloku migawki będą nadal weryfikowane w tle. Gdy IBD dogoni wysokość migawki, łańcuch zostanie w pełni zwalidowany',
     1008: 'Musi być adresem URL http(s) kończącym się na .dat',
     1009: 'Poprzednia próba pobrania migawki nie powiodła się: ${error}',
+    1010: 'Źródło migawki',
+    1011: 'Znana migawka pobierana przez BitTorrent albo dowolny URL lub link magnet. bitcoind wczytuje tylko migawkę, której hash ma wkompilowany, niezależnie od źródła.',
+    1012: 'Znana migawka (BitTorrent)',
+    1013: 'Migawka',
+    1014: 'Im nowsza migawka, tym mniej bloków zostaje do pobrania i weryfikacji po jej wczytaniu.',
+    1015: 'Blok ${height}',
+    1016: 'URL lub link magnet',
+    1017: 'Adres URL http(s) migawki .dat lub pliku .torrent, albo link magnet',
+    1018: 'Musi być adresem URL http(s) kończącym się na .dat lub .torrent, albo linkiem magnet',
 
     // actions/runtimeInfo.ts
     1100: 'Informacje o czasie wykonywania',
@@ -1344,6 +1371,15 @@ export default {
     1007: "Téléchargement d'instantané en cours. Après un téléchargement réussi, l'instantané sera chargé en tant que chainstate actif et les blocs entre la hauteur de bloc de l'instantané et le sommet seront téléchargés et vérifiés. Les blocs de la genèse à la hauteur de bloc de l'instantané continueront d'\u00eatre vérifiés en arrière-plan. Une fois que l'IBD rattrape la hauteur de l'instantané, la chaîne aura été entièrement validée",
     1008: 'Doit être une URL http(s) se terminant par .dat',
     1009: "La tentative précédente de téléchargement de l'instantané a échoué : ${error}",
+    1010: "Source de l'instantané",
+    1011: "Un instantané connu téléchargé par BitTorrent, ou n'importe quelle URL ou lien magnet. bitcoind ne charge qu'un instantané dont le hash est compilé dans le programme, quelle que soit la source.",
+    1012: 'Instantané connu (BitTorrent)',
+    1013: 'Instantané',
+    1014: "Plus l'instantané est récent, moins il reste de blocs à télécharger et vérifier après son chargement.",
+    1015: 'Bloc ${height}',
+    1016: 'URL ou lien magnet',
+    1017: "Une URL http(s) d'un instantané .dat ou d'un .torrent, ou un lien magnet",
+    1018: 'Doit être une URL http(s) se terminant par .dat ou .torrent, ou un lien magnet',
 
     // actions/runtimeInfo.ts
     1100: "Informations d'exécution",
