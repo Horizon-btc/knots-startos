@@ -226,6 +226,19 @@ export const defaultDbcache = () =>
 export const defaultDbbatchsize = () =>
   Math.min(Math.max(Math.floor(totalmem() / 256), 16_777_216), 33_554_432)
 
+export const dataCarrierSizeOptions = {
+  name: i18n('Max Datacarrier Size'),
+  description: i18n(
+    'Choose the maximum size of arbitrary data the node will relay and mine.',
+  ),
+  default: null,
+  min: 0,
+  max: 10_000,
+  integer: true,
+  units: i18n('bytes'),
+  footnote: `${i18n('Default')}: 83 bytes`,
+}
+
 export const fullConfigSpec = sdk.InputSpec.of({
   raw: Value.hidden(shape),
 
@@ -279,15 +292,8 @@ export const fullConfigSpec = sdk.InputSpec.of({
     footnote: `${i18n('Default')}: true`,
   }),
   datacarriersize: Value.number({
-    name: i18n('Max OP_RETURN Size'),
-    description: i18n('Maximum size of data in OP_RETURN outputs to relay'),
+    ...dataCarrierSizeOptions,
     required: false,
-    default: null,
-    min: 0,
-    max: 10_000,
-    integer: true,
-    units: i18n('bytes'),
-    footnote: `${i18n('Default')}: 83 bytes`,
   }),
   permitbaredatacarrier: Value.triState({
     name: i18n('Permit Bare Datacarrier'),

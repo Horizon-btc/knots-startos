@@ -16,7 +16,7 @@
 
 ## Getting set up
 
-Bitcoin Knots starts and begins Initial Block Download (IBD) immediately on install.
+On first install, open the **Set Max Datacarrier Size** task on the Dashboard. Enter a whole number from 0 to 10,000 bytes for the maximum size of arbitrary data your node will relay and mine. You can change this limit later in **Mempool Settings**.
 
 1. Start the service. Open the Dashboard and watch the sync progress.
 2. If you want inbound clearnet peers, add a public IP or hostname on the **Peer Interface**. If you want inbound Tor peers, add a `.onion` there. If you want inbound I2P peers, add a `.b32.i2p` there.

@@ -1,6 +1,35 @@
-import { bitcoinConfFile, fullConfigSpec } from '../../fileModels/bitcoin.conf'
+import {
+  bitcoinConfFile,
+  dataCarrierSizeOptions,
+  fullConfigSpec,
+} from '../../fileModels/bitcoin.conf'
 import { sdk } from '../../sdk'
 import { i18n } from '../../i18n'
+
+export const setDataCarrierSize = sdk.Action.withInput(
+  'set-datacarrier-size',
+  {
+    name: i18n('Set Max Datacarrier Size'),
+    description: dataCarrierSizeOptions.description,
+    warning: null,
+    allowedStatuses: 'any',
+    group: i18n('Configuration'),
+    visibility: 'hidden',
+  },
+  sdk.InputSpec.of({
+    datacarriersize: sdk.Value.number({
+      ...dataCarrierSizeOptions,
+      required: true,
+    }),
+  }),
+  async () => {
+    const size = await bitcoinConfFile
+      .read((conf) => conf.datacarriersize)
+      .once()
+    return size == null ? null : { datacarriersize: size }
+  },
+  ({ effects, input }) => bitcoinConfFile.merge(effects, input),
+)
 
 export const mempoolConfig = sdk.Action.withInput(
   // id

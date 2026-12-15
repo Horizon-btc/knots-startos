@@ -2,7 +2,7 @@ import { sdk } from '../sdk'
 import { assumeutxo } from './assumeutxo'
 import { backupwallet } from './backupwallet'
 import { autoconfig } from './config/autoconfig'
-import { mempoolConfig } from './config/mempool'
+import { mempoolConfig, setDataCarrierSize } from './config/mempool'
 import { otherConfig } from './config/other'
 import { peerConfig } from './config/peers'
 import { rpcConfig } from './config/rpc'
@@ -28,6 +28,7 @@ import { signMessage } from './sign'
 
 export const actions = sdk.Actions.of()
   .addAction(mempoolConfig)
+  .addAction(setDataCarrierSize)
   .addAction(peerConfig)
   .addAction(rpcConfig)
   .addAction(assumeutxo)
