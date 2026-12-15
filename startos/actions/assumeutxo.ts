@@ -73,7 +73,7 @@ async function findDownloadedFile(dir: string): Promise<string> {
 }
 
 /** Bytes on disk under a directory: a torrent writes a sparse file. */
-async function bytesOnDisk(dir: string): Promise<number> {
+export async function bytesOnDisk(dir: string): Promise<number> {
   let total = 0
   for (const name of await fs.readdir(dir).catch(() => [] as string[])) {
     if (name.endsWith('.aria2')) continue
@@ -86,6 +86,19 @@ async function bytesOnDisk(dir: string): Promise<number> {
 // Marks a download that finished, so a retry after a failed load doesn't
 // fetch the file again.
 const done = '.complete'
+
+/**
+ * The download in progress, for the Background Validation health check:
+ * `dir` is the download's directory in the main volume, `total` the size of
+ * a known snapshot (null for any other source).
+ */
+export type SnapshotDownload = {
+  phase: 'downloading' | 'loading'
+  dir: string
+  total: number | null
+}
+let download: SnapshotDownload | null = null
+export const snapshotDownload = () => download
 
 let assumeutxoSubc: SubContainer<typeof manifest> | null = null
 let assumeutxoPromise: Promise<void> | null = null
@@ -242,7 +255,6 @@ export const assumeutxo = sdk.Action.withInput(
       // A partial download is kept for the next attempt to resume, unless the
       // file turned out not to be a snapshot or was loaded.
       let discard = false
-      let progressTimer: ReturnType<typeof setInterval> | undefined
 
       try {
         const conf = (await bitcoinConfFile.read().once())!
@@ -263,20 +275,13 @@ export const assumeutxo = sdk.Action.withInput(
           console.log(
             `assumeutxo: downloading the snapshot over ${torrent ? 'BitTorrent' : 'http(s)'}`,
           )
-          // Neither aria2 nor curl prints progress here, so log it once a
-          // minute.
-          progressTimer = setInterval(() => {
-            bytesOnDisk(hostDir)
-              .then((bytes) => {
-                const gib = (bytes / 1024 ** 3).toFixed(2)
-                console.log(
-                  known
-                    ? `assumeutxo: downloaded ${gib} of ${(known.size / 1024 ** 3).toFixed(2)} GiB (${((Math.min(bytes, known.size) / known.size) * 100).toFixed(1)}%)`
-                    : `assumeutxo: downloaded ${gib} GiB`,
-                )
-              })
-              .catch(() => {})
-          }, 60_000)
+          // Neither aria2 nor curl prints progress here, and bitcoind's log
+          // would bury it: the Background Validation health check shows it.
+          download = {
+            phase: 'downloading',
+            dir: sourceDir,
+            total: known ? known.size : null,
+          }
 
           if (torrent) {
             // aria2 checks every piece against the torrent's hashes and resumes
@@ -325,9 +330,9 @@ export const assumeutxo = sdk.Action.withInput(
               { timeout: null },
             )
           }
-          clearInterval(progressTimer)
           await fs.writeFile(`${hostDir}/${done}`, '')
         }
+        download = { phase: 'loading', dir: sourceDir, total: null }
 
         const fileName = await findDownloadedFile(hostDir)
         const baseBlockHash = await readSnapshotBaseBlockHash(
@@ -398,7 +403,7 @@ export const assumeutxo = sdk.Action.withInput(
           ),
         })
       } finally {
-        clearInterval(progressTimer)
+        download = null
         if (discard)
           await fs
             .rm(`${rootfs}${snapshotDir}`, { recursive: true, force: true })

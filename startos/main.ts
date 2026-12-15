@@ -7,6 +7,7 @@ import {
   socksPort as i2pSocksPort,
 } from 'i2pd-startos/startos/utils'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
+import { bytesOnDisk, snapshotDownload } from './actions/assumeutxo'
 import { bitcoinConfFile } from './fileModels/bitcoin.conf'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
@@ -241,6 +242,37 @@ export const main = sdk.setupMain(async ({ effects }) => {
           failure: 5_000,
         }),
         fn: async () => {
+          // A snapshot being downloaded or loaded by the assumeutxo action
+          const download = snapshotDownload()
+          if (download?.phase === 'loading')
+            return {
+              message: i18n('Loading the UTXO snapshot…'),
+              result: 'loading',
+            }
+          if (download) {
+            const bytes = await bytesOnDisk(
+              `${await bitcoindSub.rootfs}${rootDir}${download.dir}`,
+            )
+            const gib = (n: number) => (n / 1024 ** 3).toFixed(2)
+            return {
+              message: download.total
+                ? i18n(
+                    'Downloading the UTXO snapshot: ${done} of ${total} GiB (${percentage}%)',
+                    {
+                      done: gib(Math.min(bytes, download.total)),
+                      total: gib(download.total),
+                      percentage: (
+                        (Math.min(bytes, download.total) / download.total) *
+                        100
+                      ).toFixed(1),
+                    },
+                  )
+                : i18n('Downloading the UTXO snapshot: ${done} GiB', {
+                    done: gib(bytes),
+                  }),
+              result: 'loading',
+            }
+          }
           const rpc = async <T>(...args: string[]): Promise<T | null> => {
             const res = await bitcoindSub.exec([
               ...bitcoinCliArgs({ prune: !!bitcoinConf.prune }),

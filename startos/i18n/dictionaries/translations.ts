@@ -19,6 +19,9 @@ export default {
     14: 'No se está usando ninguna instantánea UTXO',
     15: 'Validando bloques históricos: ${percentage}% (en pausa hasta que el nodo llegue a la punta)',
     16: 'Validando bloques históricos: ${percentage}%',
+    17: 'Cargando la instantánea UTXO…',
+    18: 'Descargando la instantánea UTXO: ${done} de ${total} GiB (${percentage}%)',
+    19: 'Descargando la instantánea UTXO: ${done} GiB',
 
     // interfaces.ts
     100: 'RPC',
@@ -447,6 +450,9 @@ export default {
     14: 'Kein UTXO-Snapshot in Verwendung',
     15: 'Validiere historische Blöcke: ${percentage}% (pausiert, bis der Knoten die Spitze erreicht)',
     16: 'Validiere historische Blöcke: ${percentage}%',
+    17: 'Lade den UTXO-Snapshot…',
+    18: 'Lade den UTXO-Snapshot herunter: ${done} von ${total} GiB (${percentage}%)',
+    19: 'Lade den UTXO-Snapshot herunter: ${done} GiB',
 
     // interfaces.ts
     100: 'RPC',
@@ -875,6 +881,9 @@ export default {
     14: 'Nie używana jest żadna migawka UTXO',
     15: 'Walidacja historycznych bloków: ${percentage}% (wstrzymana do czasu, aż węzeł osiągnie szczyt)',
     16: 'Walidacja historycznych bloków: ${percentage}%',
+    17: 'Wczytywanie migawki UTXO…',
+    18: 'Pobieranie migawki UTXO: ${done} z ${total} GiB (${percentage}%)',
+    19: 'Pobieranie migawki UTXO: ${done} GiB',
 
     // interfaces.ts
     100: 'RPC',
@@ -1303,6 +1312,9 @@ export default {
     14: "Aucun instantané UTXO n'est utilisé",
     15: "Validation des blocs historiques : ${percentage} % (en pause jusqu'à ce que le nœud atteigne la pointe)",
     16: 'Validation des blocs historiques : ${percentage} %',
+    17: 'Chargement de l’instantané UTXO…',
+    18: 'Téléchargement de l’instantané UTXO : ${done} sur ${total} Gio (${percentage} %)',
+    19: 'Téléchargement de l’instantané UTXO : ${done} Gio',
 
     // interfaces.ts
     100: 'RPC',

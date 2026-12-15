@@ -18,6 +18,9 @@ const dict = {
   'No UTXO snapshot in use': 14,
   'Validating historical blocks: ${percentage}% (paused until the node reaches the tip)': 15,
   'Validating historical blocks: ${percentage}%': 16,
+  'Loading the UTXO snapshot…': 17,
+  'Downloading the UTXO snapshot: ${done} of ${total} GiB (${percentage}%)': 18,
+  'Downloading the UTXO snapshot: ${done} GiB': 19,
 
   // interfaces.ts
   RPC: 100,
