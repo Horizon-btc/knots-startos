@@ -10,6 +10,15 @@ export const shape = z
     /** Wallet that the Wallet-group Actions operate on. Defaults to the
      *  historical hardcoded wallet name so existing installs are unchanged. */
     selectedWallet: z.string().catch('coin'),
+    /** The last assumeutxo form input, so a retry after a failed or cut
+     *  download opens with the same source and resumes it. */
+    lastSnapshotInput: z
+      .object({
+        source: z.string(),
+        url: z.string().nullable(),
+      })
+      .nullable()
+      .catch(null),
   })
   .strip()
 

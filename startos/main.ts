@@ -7,6 +7,7 @@ import {
   socksPort as i2pSocksPort,
 } from 'i2pd-startos/startos/utils'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
+import { bytesOnDisk, snapshotDownload } from './actions/assumeutxo'
 import { bitcoinConfFile } from './fileModels/bitcoin.conf'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
@@ -15,6 +16,7 @@ import {
   bitcoinCliArgs,
   bitcoinMounts,
   GetBlockchainInfo,
+  GetChainstates,
   rootDir,
   rpccookiefile,
   rpcPort,
@@ -225,6 +227,119 @@ export const main = sdk.setupMain(async ({ effects }) => {
           return {
             message: i18n('Bitcoin is starting…'),
             result: 'starting',
+          }
+        },
+      },
+      requires: ['bitcoind'],
+    })
+    // A loaded UTXO snapshot clears initialblockdownload at the tip while the
+    // blocks beneath its base are still being downloaded and validated.
+    .addHealthCheck('background-validation', {
+      ready: {
+        display: i18n('Background Validation'),
+        trigger: sdk.trigger.statusTrigger(30_000, {
+          starting: 5_000,
+          failure: 5_000,
+        }),
+        fn: async () => {
+          // A snapshot being downloaded or loaded by the assumeutxo action
+          const download = snapshotDownload()
+          if (download?.phase === 'loading')
+            return {
+              message: i18n('Loading the UTXO snapshot…'),
+              result: 'loading',
+            }
+          if (download) {
+            const bytes = await bytesOnDisk(
+              `${await bitcoindSub.rootfs}${rootDir}${download.dir}`,
+            )
+            const gib = (n: number) => (n / 1024 ** 3).toFixed(2)
+            return {
+              message: download.total
+                ? i18n(
+                    'Downloading the UTXO snapshot: ${done} of ${total} GiB (${percentage}%)',
+                    {
+                      done: gib(Math.min(bytes, download.total)),
+                      total: gib(download.total),
+                      percentage: (
+                        (Math.min(bytes, download.total) / download.total) *
+                        100
+                      ).toFixed(1),
+                    },
+                  )
+                : i18n('Downloading the UTXO snapshot: ${done} GiB', {
+                    done: gib(bytes),
+                  }),
+              result: 'loading',
+            }
+          }
+          const rpc = async <T>(...args: string[]): Promise<T | null> => {
+            const res = await bitcoindSub.exec([
+              ...bitcoinCliArgs({ prune: !!bitcoinConf.prune }),
+              '-rpcconnect=127.0.0.1',
+              ...args,
+            ])
+            return res.exitCode === 0 && typeof res.stdout === 'string'
+              ? (JSON.parse(res.stdout) as T)
+              : null
+          }
+          const states = await rpc<GetChainstates>('getchainstates')
+          if (!states)
+            return {
+              message: i18n('Bitcoin is starting…'),
+              result: 'starting',
+            }
+          const snapshot = states.chainstates.find(
+            (c) => c.snapshot_blockhash && !c.validated,
+          )
+          // No snapshot chainstate: none was loaded, or it was validated and
+          // merged away.
+          if (!snapshot?.snapshot_blockhash)
+            return {
+              message: store.snapshotInUse
+                ? i18n('The UTXO snapshot is fully validated')
+                : i18n('No UTXO snapshot in use'),
+              result: 'success',
+            }
+          const base = await rpc<{ height: number }>(
+            'getblockheader',
+            snapshot.snapshot_blockhash,
+          )
+          const background = states.chainstates.find(
+            (c) => !c.snapshot_blockhash,
+          )
+          // By transactions, not height: early blocks are nearly empty, so a
+          // third of the height is a few percent of the work. Height is the
+          // fallback.
+          let fraction =
+            base && base.height > 0
+              ? (background?.blocks ?? 0) / base.height
+              : 0
+          if (background) {
+            const [bgTx, baseTx] = await Promise.all(
+              [background.bestblockhash, snapshot.snapshot_blockhash].map(
+                (hash) =>
+                  rpc<{ txcount: number }>('getchaintxstats', '1', hash),
+              ),
+            )
+            if (bgTx && baseTx && baseTx.txcount > 0)
+              fraction = bgTx.txcount / baseTx.txcount
+          }
+          const percentage = (Math.min(fraction, 1) * 100).toFixed(2)
+          // The blocks beneath the snapshot are validated only once the
+          // snapshot chainstate has caught up with the headers; until then the
+          // percentage stands still and looks stuck.
+          return {
+            message:
+              states.headers - snapshot.blocks > 6
+                ? i18n(
+                    'Validating historical blocks: ${percentage}% (paused until the node reaches the tip)',
+                    { percentage },
+                  )
+                : i18n('Validating historical blocks: ${percentage}%', {
+                    percentage,
+                  }),
+            result: 'loading',
           }
         },
       },

@@ -62,6 +62,16 @@ export type GetNetworkInfo = {
   connections_out: number
 }
 
+export type GetChainstates = {
+  headers: number
+  chainstates: {
+    blocks: number
+    bestblockhash: string
+    snapshot_blockhash?: string
+    validated: boolean
+  }[]
+}
+
 export type GetBlockchainInfo = {
   chain: string
   blocks: number
