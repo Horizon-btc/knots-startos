@@ -1,6 +1,6 @@
 import { sdk } from '../../sdk'
 import { bitcoinConfFile, fullConfigSpec } from '../../fileModels/bitcoin.conf'
-import { storeJson } from '../../fileModels/store.json'
+import { queueReindex } from '../../fileModels/store.json'
 import { i18n } from '../../i18n'
 
 export const otherConfig = sdk.Action.withInput(
@@ -45,9 +45,6 @@ export const otherConfig = sdk.Action.withInput(
 
     await bitcoinConfFile.merge(effects, input)
 
-    // Switching from pruned to archival requires a full reindex
-    if (oldPrune && !input.prune) {
-      await storeJson.merge(effects, { reindexBlockchain: true })
-    }
+    if (oldPrune && !input.prune) await queueReindex(effects, 'blockchain')
   },
 )
