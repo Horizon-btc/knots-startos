@@ -544,6 +544,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
       'proxy-sub',
     )
 
+    // btc-rpc-proxy wants an IP:port for its SOCKS proxies and rejects the
+    // bridge hostname, which bitcoind's -onion accepts.
+    const osIp = await sdk.getOsIp(effects)
+    const viaOsIp = (address: string) =>
+      `${osIp}:${new URL(`socks5://${address}`).port}`
+
     await writeFile(
       `${subcontainer.rootfs}/config.toml`,
       TOML.stringify({
@@ -552,7 +558,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         bind_address: '0.0.0.0',
         bind_port: rpcPort,
         cookie_file: rpcCookiePath,
-        tor_proxy: torSocks,
+        tor_proxy: viaOsIp(torSocks),
         tor_only: onlynetList.length === 1 && onlynetList[0] === 'onion',
         // Users derived from the two passthrough sources carry no explicit
         // fetch_blocks, so this global switch is what grants them on-demand
@@ -564,7 +570,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         max_peer_concurrency: 3,
         // Peers reachable only over I2P need I2Pd's SOCKS proxy; the fetcher
         // reaches clearnet and .onion peers on its own.
-        ...(!i2pExcluded ? { i2p_proxy: i2pSocks } : {}),
+        ...(!i2pExcluded ? { i2p_proxy: viaOsIp(i2pSocks) } : {}),
         passthrough_rpcauth: `${rootDir}/bitcoin.conf`,
         passthrough_rpccookie: rpcCookiePath,
       }),
