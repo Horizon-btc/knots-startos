@@ -3,7 +3,8 @@
   "scripts": {
     "build": "rm -rf ./javascript && ncc build startos/index.ts -o ./javascript",
     "prettier": "prettier --write startos",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@start9labs/start-sdk": "5.0.1",
@@ -15,6 +16,7 @@
     "@types/node": "^22.19.7",
     "@vercel/ncc": "^0.38.4",
     "prettier": "^3.8.1",
+    "tsx": "4.23.15",
     "typescript": "^6.0.3"
   },
   "prettier": {
