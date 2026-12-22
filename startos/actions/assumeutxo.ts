@@ -1,5 +1,4 @@
 import { sdk } from '../sdk'
-import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { bitcoinCliArgs, bitcoinMounts, rootDir } from '../utils'
 import * as fs from 'fs/promises'
 import { createHash } from 'crypto'
@@ -257,7 +256,6 @@ export const assumeutxo = sdk.Action.withInput(
       let discard = false
 
       try {
-        const conf = (await bitcoinConfFile.read().once())!
         await fs.mkdir(hostDir, { recursive: true })
         // Only this source's download may stay.
         for (const entry of await fs.readdir(`${rootfs}${snapshotDir}`))
@@ -342,10 +340,7 @@ export const assumeutxo = sdk.Action.withInput(
           throw e
         })
         const cli = (...args: string[]) =>
-          assumeutxoSubc!.exec([
-            ...bitcoinCliArgs({ prune: !!conf.prune }),
-            ...args,
-          ])
+          assumeutxoSubc!.exec([...bitcoinCliArgs(), ...args])
 
         // The header chain has caught up with the network when its best header
         // is recent. If the base block's header is still unknown by then, it
@@ -381,7 +376,7 @@ export const assumeutxo = sdk.Action.withInput(
         )
         await assumeutxoSubc.execFail(
           [
-            ...bitcoinCliArgs({ prune: !!conf.prune }),
+            ...bitcoinCliArgs(),
             '-rpcclienttimeout=0',
             'loadtxoutset',
             `${rootDir}${sourceDir}/${fileName}`,

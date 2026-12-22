@@ -11,7 +11,7 @@
 - A full Bitcoin Knots node with three interfaces: **RPC Interface** (JSON-RPC for wallets and dependent services), **Peer Interface** (the network port other nodes connect to), and **ZeroMQ Interface** (block/transaction notifications, when ZMQ is enabled).
 - I2P through the standalone **I2Pd** service. The node reaches I2P peers through that service and does not create an I2P address of its own. Add a `.b32.i2p` address on the Peer Interface to advertise yourself for inbound I2P connections. Router settings and the web console live on the I2Pd service.
 - An automatic Tor outbound proxy (your node reaches `.onion` peers without configuration); add a `.onion` to the Peer Interface to advertise yourself and accept inbound Tor connections too.
-- Disk-aware defaults: on disks smaller than 900 GB the package enables pruning and disables `txindex`; on larger disks you get a full archival node. The transition is transparent — pruned nodes route RPC through a small `btc-rpc-proxy` sidecar so port 8332 always serves RPC the same way.
+- Disk-aware defaults: on disks smaller than 900 GB the package enables pruning and disables `txindex`; on larger disks you get a full archival node. The transition is transparent — port 8332 is served by a small `btc-rpc-proxy` sidecar on every node, and on a pruned node it fetches any block your node has pruned from the peer-to-peer network on demand. The proxy answers JSON-RPC only; bitcoind's REST interface is reachable only by services on this server.
 - Shared `bitcoind` package id with Bitcoin Core — you can switch flavors without re-syncing the chain.
 
 ## Getting set up
