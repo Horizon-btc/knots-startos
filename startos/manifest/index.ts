@@ -10,7 +10,7 @@ export const manifest = setupManifest({
   upstreamRepo: 'https://github.com/bitcoinknots/bitcoin',
   marketingUrl: 'https://bitcoinknots.org/',
   description: { short, long },
-  volumes: ['main'],
+  volumes: ['main', 'public'],
   images: {
     bitcoind: {
       source: {

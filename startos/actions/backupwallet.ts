@@ -18,10 +18,17 @@ export const backupwallet = sdk.Action.withoutInput(
   // metadata
   async ({ effects }) => {
     const conf = (await bitcoinConfFile.read().const(effects))!
+    const wallet = await getSelectedWallet(effects)
 
     return {
       name: i18n('Backup wallet'),
-      description: i18n('Backup wallet in a file for startOS system backup'),
+      description: i18n(
+        'Writes a copy of wallet ${wallet} to the file ${file} at the top of the main data volume, which StartOS backups include. Restore wallet reads it back from there.',
+        {
+          wallet: walletLabel(wallet),
+          file: isPathSafeWalletName(wallet) ? `${wallet}.dat` : 'default.dat',
+        },
+      ),
       warning: null,
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
@@ -35,7 +42,6 @@ export const backupwallet = sdk.Action.withoutInput(
   async ({ effects }) => {
     const mountpoint = '/scripts'
 
-    const conf = (await bitcoinConfFile.read().const(effects))!
     const wallet = await getSelectedWallet()
 
     // The default wallet '' has no path-safe name; back it up as default.dat
@@ -49,11 +55,11 @@ export const backupwallet = sdk.Action.withoutInput(
       bitcoinMounts.mountAssets({ subpath: null, mountpoint }),
       'Backup wallet',
       async (subc) => {
-        await ensureWalletLoaded(subc, { prune: !!conf.prune, wallet })
+        await ensureWalletLoaded(subc, { wallet })
 
         return await subc.execFail([
           'bitcoin-cli',
-          ...rpcArgs({ prune: !!conf.prune, wallet }),
+          ...rpcArgs({ wallet }),
           'backupwallet',
           backupFile,
         ])

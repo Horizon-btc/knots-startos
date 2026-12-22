@@ -21,6 +21,18 @@ export const zmqHostId = 'zmq'
  */
 export const peerLocalHostId = 'peer-local'
 
+/**
+ * bitcoind's own RPC listener, REST included, for services on the LXC bridge.
+ * Bound without an exported interface, so it is reachable only over the
+ * bridge — a dependent resolves it with `sdk.host.getBridgeAddress({ hostId:
+ * rpcLocalHostId, internalPort: rpcPortLocal })`.
+ *
+ * `rpcHostId` maps onto the proxy, which answers JSON-RPC only, so a dependent
+ * that reads over REST (electrs) must use this host. It bypasses the proxy, so
+ * a pruned node's missing blocks are not fetched here.
+ */
+export const rpcLocalHostId = 'rpc-local'
+
 // Interface ids (the exported service interfaces on the hosts above).
 export const rpcInterfaceId = 'rpc'
 export const peerInterfaceId = 'peer'
@@ -37,17 +49,24 @@ export const peerPortInternal = 58333
 /** Container port bitcoind whitelists (`whitebind`); the `peer-local` binding maps here. */
 export const peerPortLocal = 58334
 
+/** Container port the proxy serves JSON-RPC on; the `rpc` binding maps here. */
 export const rpcPort = 8332
-export const rpcPortPruned = 58332
+/** Container port bitcoind binds (`rpcbind`); the `rpc-local` binding maps here. */
+export const rpcPortLocal = 58332
 
-export const rpcbind = `0.0.0.0:${rpcPort}`
-export const rpcbindPruned = `127.0.0.1:${rpcPortPruned}`
-
+export const rpcbind = `0.0.0.0:${rpcPortLocal}`
 export const rpcallowip = '0.0.0.0/0'
-export const rpcallowipPruned = '127.0.0.1/32'
 
 export const rootDir = '/root/.bitcoin'
 export const rpccookiefile = '.cookie'
+
+/** The volume dependents mount read-only for RPC, holding copies bitcoind
+ *  never touches. Mount the volume, never a file in it: each start replaces
+ *  the files. Not backed up. */
+export const rpcVolumeId = 'public'
+export const rpcCookieName = '.cookie'
+/** bitcoind's `prune` setting, `0` when unpruned. */
+export const rpcPruneName = 'prune'
 
 export const bitcoinMounts = sdk.Mounts.of().mountVolume({
   volume: sdk.volumes.main,
@@ -115,25 +134,41 @@ export type GetBlockchainInfo = {
 /** RPC connection args shared by bitcoin-cli and shell-script wrappers.
  *  Pass `wallet` to scope a wallet RPC to a specific wallet — required once
  *  more than one wallet is loaded, or bitcoind fails with error -19. */
-export function rpcArgs(opts: { prune: boolean; wallet?: string }): string[] {
+export function rpcArgs(opts: { wallet?: string } = {}): string[] {
   return [
     `-conf=${rootDir}/bitcoin.conf`,
     `-rpccookiefile=${rootDir}/.cookie`,
-    `-rpcport=${opts.prune ? rpcPortPruned : rpcPort}`,
+    `-rpcport=${rpcPortLocal}`,
     ...(opts.wallet !== undefined ? [`-rpcwallet=${opts.wallet}`] : []),
   ]
 }
 
 /** Full bitcoin-cli command prefix for actions running in temp subcontainers. */
-export function bitcoinCliArgs(opts: {
-  prune: boolean
-  wallet?: string
-}): string[] {
+export function bitcoinCliArgs(opts: { wallet?: string } = {}): string[] {
   return ['bitcoin-cli', ...rpcArgs(opts)]
 }
 
 /** Historical hardcoded wallet name used by the Wallet-group Actions. */
 export const defaultWalletName = 'coin'
+
+/** The fee-rate field Send Coins and Send All Coins share. A text pattern,
+ *  which the SDK checks on every path (form, start-cli, direct RPC). */
+export const walletSendFee = sdk.Value.dynamicText(async () => ({
+  name: i18n('Fee'),
+  description: i18n(
+    'Fee rate in sat/vB: greater than 0 and at most 1000, with up to 3 decimal places.',
+  ),
+  required: true,
+  default: null,
+  patterns: [
+    {
+      regex: '^(?=.*[1-9])([0-9]{1,3}(\\.[0-9]{1,3})?|1000(\\.0{1,3})?)$',
+      description: i18n(
+        'Must be greater than 0 and at most 1000 sat/vB, with up to 3 decimal places.',
+      ),
+    },
+  ],
+}))
 
 /** Display label for a wallet name — bitcoind's default wallet is '' (empty). */
 export function walletLabel(name: string): string {
@@ -170,22 +205,17 @@ export function isPathSafeWalletName(name: string): boolean {
  *  attempt a load — "already loaded" errors are ignored via non-failing exec. */
 export async function ensureWalletLoaded(
   subc: { exec: (cmd: string[]) => Promise<unknown> },
-  opts: { prune: boolean; wallet: string },
+  opts: { wallet: string },
 ): Promise<void> {
   if (opts.wallet === defaultWalletName) {
     await subc.exec([
       'bitcoin-cli',
-      ...rpcArgs({ prune: opts.prune }),
+      ...rpcArgs(),
       'createwallet',
       defaultWalletName,
     ])
   }
-  await subc.exec([
-    'bitcoin-cli',
-    ...rpcArgs({ prune: opts.prune }),
-    'loadwallet',
-    opts.wallet,
-  ])
+  await subc.exec(['bitcoin-cli', ...rpcArgs(), 'loadwallet', opts.wallet])
 }
 
 /** Absolute on-disk path of a wallet's directory. Mirrors bitcoind's
@@ -203,9 +233,9 @@ export async function resolveWalletDir(
 }
 
 export const zmqBundle = {
-  zmqpubrawblock: `tcp://0.0.0.0:${zmqPortBlock}`,
-  zmqpubhashblock: `tcp://0.0.0.0:${zmqPortBlock}`,
-  zmqpubrawtx: `tcp://0.0.0.0:${zmqPortTransaction}`,
-  zmqpubhashtx: `tcp://0.0.0.0:${zmqPortTransaction}`,
-  zmqpubsequence: `tcp://0.0.0.0:${zmqPortTransaction}`,
+  zmqpubrawblock: `tcp://[::]:${zmqPortBlock}`,
+  zmqpubhashblock: `tcp://[::]:${zmqPortBlock}`,
+  zmqpubrawtx: `tcp://[::]:${zmqPortTransaction}`,
+  zmqpubhashtx: `tcp://[::]:${zmqPortTransaction}`,
+  zmqpubsequence: `tcp://[::]:${zmqPortTransaction}`,
 }

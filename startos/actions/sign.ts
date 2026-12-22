@@ -65,7 +65,6 @@ export const signMessage = sdk.Action.withInput(
 
     const mountpoint = '/scripts'
 
-    const conf = (await bitcoinConfFile.read().const(effects))!
     const wallet = await getSelectedWallet()
 
     const res = await sdk.SubContainer.withTemp(
@@ -74,11 +73,11 @@ export const signMessage = sdk.Action.withInput(
       bitcoinMounts.mountAssets({ subpath: null, mountpoint }),
       'sign-message',
       async (subc) => {
-        await ensureWalletLoaded(subc, { prune: !!conf.prune, wallet })
+        await ensureWalletLoaded(subc, { wallet })
 
         return await subc.execFail([
           'bitcoin-cli',
-          ...rpcArgs({ prune: !!conf.prune, wallet }),
+          ...rpcArgs({ wallet }),
           'signmessage',
           `${address}`,
           `${message}`,

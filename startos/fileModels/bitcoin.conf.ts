@@ -7,9 +7,7 @@ import {
   peerPortInternal,
   peerPortLocal,
   rpcallowip,
-  rpcallowipPruned,
   rpcbind,
-  rpcbindPruned,
   rpccookiefile,
   zmqBundle,
 } from '../utils'
@@ -56,11 +54,12 @@ type ValidNets = z.infer<typeof onlyNetOption>
 export const shape = z
   .object({
     // RPC enforced
-    rpcbind: z.enum([rpcbind, rpcbindPruned]).catch(rpcbind),
-    rpcallowip: z.enum([rpcallowip, rpcallowipPruned]).catch(rpcallowip),
+    rpcbind: z.literal(rpcbind).catch(rpcbind),
+    rpcallowip: z.literal(rpcallowip).catch(rpcallowip),
     rpcuser: z.undefined().optional().catch(undefined),
     rpcpassword: z.undefined().optional().catch(undefined),
     rpccookiefile: z.literal(rpccookiefile).catch(rpccookiefile),
+    rest: z.literal(true).catch(true),
     // Peers enforced
     listen: z.literal(true).catch(true),
     bind: z
@@ -1193,9 +1192,11 @@ function formToFile(
     whitelist: raw?.whitelist?.filter((a) => !!a) as string[] | undefined,
     externalip: raw?.externalip?.filter((a) => !!a) as string[] | undefined,
 
-    // RPC (prune-derived)
-    rpcbind: prune ? rpcbindPruned : rpcbind,
-    rpcallowip: prune ? rpcallowipPruned : rpcallowip,
+    // RPC: bitcoind listens on the bridge-only port, REST included; the
+    // proxy alone serves the exported one (see interfaces.ts)
+    rpcbind,
+    rpcallowip,
+    rest: true,
 
     // Mempool - 1:1 pass-through
     persistmempool: persistmempool ?? undefined,

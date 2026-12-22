@@ -5,6 +5,8 @@ import {
   ensureWalletLoaded,
   getSelectedWallet,
   rpcArgs,
+  walletLabel,
+  walletSendFee,
 } from '../utils'
 import { i18n } from '../i18n'
 
@@ -25,18 +27,19 @@ const inputSpec = InputSpec.of({
   })),
   amount: Value.dynamicText(async ({ effects }) => ({
     name: i18n('Amount'),
-    description: i18n('Amount of the transaction. (in BTC)'),
+    description: i18n('Amount to send, in BTC, with up to 8 decimal places.'),
     required: true,
     default: null,
+    patterns: [
+      {
+        regex: '^(?=.*[1-9])[0-9]{1,8}(\\.[0-9]{1,8})?$',
+        description: i18n(
+          'Must be an amount greater than 0, with up to 8 decimal places.',
+        ),
+      },
+    ],
   })),
-  fee: Value.dynamicText(async ({ effects }) => ({
-    name: i18n('Fee'),
-    description: i18n(
-      'Fees in sat/vbytes you want to pay for the transaction.',
-    ),
-    required: true,
-    default: null,
-  })),
+  fee: walletSendFee,
 })
 
 export const sendCoin = sdk.Action.withInput(
@@ -50,7 +53,10 @@ export const sendCoin = sdk.Action.withInput(
     return {
       name: i18n('Send Coins'),
       description: i18n('Send coins to a Bitcoin address.'),
-      warning: null,
+      warning: i18n(
+        'Sends funds from wallet ${wallet} on this node. A sent transaction cannot be reversed: check the address and amount before you submit.',
+        { wallet: walletLabel(await getSelectedWallet(effects)) },
+      ),
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
       visibility: !conf?.raw?.disablewallet
@@ -71,7 +77,6 @@ export const sendCoin = sdk.Action.withInput(
 
     const mountpoint = '/scripts'
 
-    const conf = (await bitcoinConfFile.read().const(effects))!
     const wallet = await getSelectedWallet()
 
     const res = await sdk.SubContainer.withTemp(
@@ -80,11 +85,11 @@ export const sendCoin = sdk.Action.withInput(
       bitcoinMounts.mountAssets({ subpath: null, mountpoint }),
       'sendcoin',
       async (subc) => {
-        await ensureWalletLoaded(subc, { prune: !!conf.prune, wallet })
+        await ensureWalletLoaded(subc, { wallet })
 
         return await subc.execFail([
           'bitcoin-cli',
-          ...rpcArgs({ prune: !!conf.prune, wallet }),
+          ...rpcArgs({ wallet }),
           '-named',
           'sendtoaddress',
           `address=${address}`,

@@ -1,5 +1,5 @@
 import { TOML } from '@start9labs/start-sdk'
-import { access, rm, writeFile } from 'fs/promises'
+import { access, readFile, rename, rm, writeFile } from 'fs/promises'
 import {
   samHostId,
   samPort,
@@ -24,10 +24,14 @@ import {
   bitcoinMounts,
   GetBlockchainInfo,
   GetChainstates,
+  peerPortInternal,
   rootDir,
   rpccookiefile,
+  rpcCookieName,
   rpcPort,
-  rpcPortPruned,
+  rpcPortLocal,
+  rpcPruneName,
+  rpcVolumeId,
 } from './utils'
 
 const reindexReasons = {
@@ -115,7 +119,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const onlynetActive = onlynetList.length > 0
   const i2pExcluded = onlynetActive && !onlynetList.includes('i2p')
 
-  const bitcoinArgs: string[] = [`-onion=${torSocks}`]
+  // bitcoind sets IPV6_V6ONLY on an IPv6 bind, so the config file's IPv4 bind
+  // stays; this one goes on the command line because the ini writer quotes a
+  // value starting with `[`, which bitcoind does not unquote.
+  const bitcoinArgs: string[] = [
+    `-onion=${torSocks}`,
+    `-bind=[::]:${peerPortInternal}`,
+  ]
   if (!i2pExcluded) {
     bitcoinArgs.push(`-i2psam=${i2pSam}`, '-i2pacceptincoming=0')
   }
@@ -171,12 +181,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
   )
 
   const rpcCookiePath = `${rootDir}/${rpccookiefile}`
+  const publish = async (name: string, data: string, mode?: number) => {
+    const path = sdk.volumes[rpcVolumeId].subpath(name)
+    await writeFile(`${path}.tmp`, data, { mode })
+    await rename(`${path}.tmp`, path)
+  }
 
-  // remove cookie file
-  await rm(`${bitcoindSub.rootfs}${rpcCookiePath}`, {
-    force: true,
-    recursive: true,
-  })
+  // Remove the cookie and its published copy, so a missing copy means
+  // Bitcoin is down.
+  for (const path of [
+    `${bitcoindSub.rootfs}${rpcCookiePath}`,
+    sdk.volumes[rpcVolumeId].subpath(rpcCookieName),
+  ]) {
+    await rm(path, { force: true, recursive: true })
+  }
   // Drop a destination minted by an older package. Inbound is the address
   // I2Pd publishes, and -i2pacceptincoming=0 will not recreate this file.
   await rm(`${bitcoindSub.rootfs}${rootDir}/i2p_private_key`, { force: true })
@@ -185,9 +203,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
    * ======================== Daemons ========================
    *
    * Unconditional daemons are chained synchronously on baseDaemons.
-   * The proxy daemon uses an async factory that returns null to skip or
-   * params to include. Type assertions (as [...]) are needed because async
-   * factories weaken TypeScript's contextual typing.
+   * The proxy's factory is async for its config write. Type assertions
+   * (as [...]) are needed because async factories weaken TypeScript's
+   * contextual typing.
    */
 
   const excludedByOnlynetResult = () => ({
@@ -228,17 +246,30 @@ export const main = sdk.setupMain(async ({ effects }) => {
             }
           }
 
-          return sdk.healthCheck.checkPortListening(
-            effects,
-            bitcoinConf.prune ? rpcPortPruned : rpcPort,
-            {
-              successMessage: i18n('The Bitcoin RPC Interface is ready'),
-              errorMessage: i18n('The Bitcoin RPC Interface is not ready'),
-            },
-          )
+          return sdk.healthCheck.checkPortListening(effects, rpcPortLocal, {
+            successMessage: i18n('The Bitcoin RPC Interface is ready'),
+            errorMessage: i18n('The Bitcoin RPC Interface is not ready'),
+          })
         },
       },
       requires: ['nocow'],
+    })
+    // Copies of the cookie and the prune setting for dependents, which mount
+    // the `public` volume read-only instead of bitcoind's datadir.
+    .addOneshot('publish-rpc', {
+      subcontainer: null,
+      exec: {
+        fn: async () => {
+          await publish(
+            rpcCookieName,
+            await readFile(`${bitcoindSub.rootfs}${rpcCookiePath}`, 'utf8'),
+            0o600,
+          )
+          await publish(rpcPruneName, String(bitcoinConf.prune ?? 0))
+          return null
+        },
+      },
+      requires: ['bitcoind'],
     })
     .addHealthCheck('sync-progress', {
       ready: {
@@ -249,7 +280,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         }),
         fn: async () => {
           const res = await bitcoindSub.exec([
-            ...bitcoinCliArgs({ prune: !!bitcoinConf.prune }),
+            ...bitcoinCliArgs(),
             '-rpcconnect=127.0.0.1',
             'getblockchaininfo',
           ])
@@ -328,7 +359,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           }
           const rpc = async <T>(...args: string[]): Promise<T | null> => {
             const res = await bitcoindSub.exec([
-              ...bitcoinCliArgs({ prune: !!bitcoinConf.prune }),
+              ...bitcoinCliArgs(),
               '-rpcconnect=127.0.0.1',
               ...args,
             ])
@@ -498,10 +529,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
     requires: [],
   })
 
-  // RPC proxy (conditional, enabled when pruning)
+  // The proxy fronts the exported RPC port on every node: it answers JSON-RPC
+  // only, which keeps bitcoind's unauthenticated REST off the LAN and Tor.
   return withClearnet.addDaemon('proxy', async () => {
-    if (!bitcoinConf.prune) return null
-
     const subcontainer = await sdk.SubContainer.eager(
       effects,
       { imageId: 'proxy' },
@@ -509,27 +539,33 @@ export const main = sdk.setupMain(async ({ effects }) => {
       'proxy-sub',
     )
 
+    // btc-rpc-proxy wants an IP:port for its SOCKS proxies and rejects the
+    // bridge hostname, which bitcoind's -onion accepts.
+    const osIp = await sdk.getOsIp(effects)
+    const viaOsIp = (address: string) =>
+      `${osIp}:${new URL(`socks5://${address}`).port}`
+
     await writeFile(
       `${subcontainer.rootfs}/config.toml`,
       TOML.stringify({
         bitcoind_address: '127.0.0.1',
-        bitcoind_port: rpcPortPruned,
+        bitcoind_port: rpcPortLocal,
         bind_address: '0.0.0.0',
         bind_port: rpcPort,
         cookie_file: rpcCookiePath,
-        tor_proxy: torSocks,
+        tor_proxy: viaOsIp(torSocks),
         tor_only: onlynetList.length === 1 && onlynetList[0] === 'onion',
         // Users derived from the two passthrough sources carry no explicit
         // fetch_blocks, so this global switch is what grants them on-demand
-        // fetching of pruned blocks over p2p. Without it the proxy forwards
-        // every getblock straight to bitcoind.
-        default_fetch_blocks: true,
+        // fetching of pruned blocks over p2p. Off, the proxy forwards every
+        // getblock straight to bitcoind; on, it re-renders verbosity 1 itself.
+        default_fetch_blocks: !!bitcoinConf.prune,
         // Unset, the proxy asks every eligible peer for the same block at once
         // and keeps the first valid answer — N copies of every fetch.
         max_peer_concurrency: 3,
         // Peers reachable only over I2P need I2Pd's SOCKS proxy; the fetcher
         // reaches clearnet and .onion peers on its own.
-        ...(!i2pExcluded ? { i2p_proxy: i2pSocks } : {}),
+        ...(!i2pExcluded ? { i2p_proxy: viaOsIp(i2pSocks) } : {}),
         passthrough_rpcauth: `${rootDir}/bitcoin.conf`,
         passthrough_rpccookie: rpcCookiePath,
       }),
