@@ -49,6 +49,14 @@ export const rpcallowipPruned = '127.0.0.1/32'
 export const rootDir = '/root/.bitcoin'
 export const rpccookiefile = '.cookie'
 
+/** The volume dependents mount read-only for RPC, holding copies bitcoind
+ *  never touches. Mount the volume, never a file in it: each start replaces
+ *  the files. Not backed up. */
+export const rpcVolumeId = 'public'
+export const rpcCookieName = '.cookie'
+/** bitcoind's `prune` setting, `0` when unpruned. */
+export const rpcPruneName = 'prune'
+
 export const bitcoinMounts = sdk.Mounts.of().mountVolume({
   volume: sdk.volumes.main,
   subpath: null,
