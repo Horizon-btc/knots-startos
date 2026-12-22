@@ -5,6 +5,8 @@ import {
   ensureWalletLoaded,
   getSelectedWallet,
   rpcArgs,
+  walletLabel,
+  walletSendFee,
 } from '../utils'
 import { i18n } from '../i18n'
 
@@ -23,14 +25,7 @@ const inputSpec = InputSpec.of({
       },
     ],
   })),
-  fee: Value.dynamicText(async ({ effects }) => ({
-    name: i18n('Fee'),
-    description: i18n(
-      'Fees in sat/vbytes you want to pay for the transaction.',
-    ),
-    required: true,
-    default: null,
-  })),
+  fee: walletSendFee,
 })
 
 export const sendAllCoin = sdk.Action.withInput(
@@ -44,7 +39,10 @@ export const sendAllCoin = sdk.Action.withInput(
     return {
       name: i18n('Send All Coins'),
       description: i18n('Send all coins to a Bitcoin address.'),
-      warning: null,
+      warning: i18n(
+        'Sends the entire balance of wallet ${wallet} on this node. A sent transaction cannot be reversed: check the address before you submit.',
+        { wallet: walletLabel(await getSelectedWallet(effects)) },
+      ),
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
       visibility: !conf?.raw?.disablewallet

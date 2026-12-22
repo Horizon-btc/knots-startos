@@ -151,6 +151,25 @@ export function bitcoinCliArgs(opts: { wallet?: string } = {}): string[] {
 /** Historical hardcoded wallet name used by the Wallet-group Actions. */
 export const defaultWalletName = 'coin'
 
+/** The fee-rate field Send Coins and Send All Coins share. A text pattern,
+ *  which the SDK checks on every path (form, start-cli, direct RPC). */
+export const walletSendFee = sdk.Value.dynamicText(async () => ({
+  name: i18n('Fee'),
+  description: i18n(
+    'Fee rate in sat/vB: greater than 0 and at most 1000, with up to 3 decimal places.',
+  ),
+  required: true,
+  default: null,
+  patterns: [
+    {
+      regex: '^(?=.*[1-9])([0-9]{1,3}(\\.[0-9]{1,3})?|1000(\\.0{1,3})?)$',
+      description: i18n(
+        'Must be greater than 0 and at most 1000 sat/vB, with up to 3 decimal places.',
+      ),
+    },
+  ],
+}))
+
 /** Display label for a wallet name — bitcoind's default wallet is '' (empty). */
 export function walletLabel(name: string): string {
   return name === '' ? i18n('(default wallet)') : name
