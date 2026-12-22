@@ -3,9 +3,10 @@ import { rm } from 'fs/promises'
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 
 export const current = VersionInfo.of({
-  version: '#knots:29.5.1:5',
+  // bump from 5 -> 14 for fork reconciliation.
+  version: '#knots:29.5.1:14',
   releaseNotes: {
-    en_US: `Now shows AssumeUTXO statistics during loading and ask for a datacarriersize value upon first install.`,
+    en_US: `When Bitcoin stops because its block data or databases are corrupt, StartOS now shows a task to run the reindex that repairs it, instead of restarting Bitcoin repeatedly.`,
   },
   migrations: {
     up: async ({ effects }) => {},
