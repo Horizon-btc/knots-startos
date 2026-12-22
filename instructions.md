@@ -65,6 +65,8 @@ Every action above acts on the currently selected wallet, so if you run more tha
 - **Delete Peer List** — wipe `peers.dat` if peer discovery is misbehaving.
 - **Delete Transaction Index** / **Delete Coinstats Index** — clear a corrupted index so it can be rebuilt.
 
+When Bitcoin detects corrupt block data or a chainstate that needs rebuilding, StartOS may show a reindex task and keep Bitcoin stopped until you run it. If corrupt blocks keep returning, check the hardware, including memory and storage.
+
 ### Advanced
 
 - **Download UTXO Snapshot (assumeutxo)** — pull a UTXO snapshot to short-cut IBD; the action hides itself once the node is fully synced. The URL must be a direct link to a `.dat` snapshot file, which can be one you serve from your own machine over the LAN.

@@ -7,7 +7,7 @@ ARG TARGETPLATFORM
 
 WORKDIR /build
 
-RUN apt-get update && apt-get install -y wget pgp ca-certificates
+RUN apt-get update && apt-get install -y wget pgp ca-certificates jq
 
 # Pinned Bitcoin Knots release signers. Build requires REQUIRED_QUORUM
 # DISTINCT signers from this set; not every signer signs every release,
@@ -96,6 +96,18 @@ RUN cp SHA256SUMS /sha256sums
 RUN grep $(cat /tarball-name) /sha256sums | sha256sum -c
 
 RUN tar -zxvf $(cat /tarball-name) --strip-components=1
+
+# Both daemon entry points must contain every reindex diagnostic.
+COPY startos/fatalErrorMessages.json /tmp/fatalErrorMessages.json
+RUN set -e; \
+    jq -er '.[].message' /tmp/fatalErrorMessages.json > /tmp/fatal-messages; \
+    missing=0; \
+    while IFS= read -r m; do \
+        for b in bin/bitcoind; do \
+            grep -aqF -- "$m" "$b" || { echo "MISSING FROM $b: $m"; missing=1; }; \
+        done; \
+    done < /tmp/fatal-messages; \
+    [ "$missing" -eq 0 ]
 
 # Final image
 FROM debian:stable-slim
